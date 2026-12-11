@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api_client.dart';
 import '../../core/config.dart';
 
-/// Layar sementara Fase 1: memastikan aplikasi bisa mencapai server.
+/// Memastikan aplikasi bisa mencapai server.
 class StatusScreen extends ConsumerWidget {
   const StatusScreen({super.key});
 

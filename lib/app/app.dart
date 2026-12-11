@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../features/status/status_screen.dart';
+import 'shell.dart';
 import 'theme.dart';
 
 class FnbPosApp extends StatelessWidget {
@@ -10,8 +10,9 @@ class FnbPosApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'FnB POS',
+      debugShowCheckedModeBanner: false,
       theme: buildTheme(),
-      home: const StatusScreen(),
+      home: const CashierShell(),
     );
   }
 }
