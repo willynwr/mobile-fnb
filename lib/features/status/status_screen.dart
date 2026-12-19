@@ -24,7 +24,7 @@ class StatusScreen extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('FnB POS')),
+      appBar: AppBar(title: const Text('CASIER')),
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,

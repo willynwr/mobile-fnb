@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/uuid.dart';
 import 'models.dart';
 import 'pricing.dart';
-import 'sample_data.dart';
 
 enum PaymentMethod {
   cash('Tunai'),
@@ -16,6 +16,7 @@ enum PaymentMethod {
 
 class Sale {
   const Sale({
+    required this.id,
     required this.number,
     required this.time,
     required this.lines,
@@ -25,6 +26,8 @@ class Sale {
     required this.label,
   });
 
+  /// UUID dari HP, supaya kiriman ulang tidak tercatat dua kali.
+  final String id;
   final String number;
   final DateTime time;
   final List<CartLine> lines;
@@ -47,6 +50,7 @@ class OpenBill {
 
 class Shift {
   const Shift({
+    required this.id,
     required this.openedAt,
     required this.openingCash,
     this.closedAt,
@@ -55,6 +59,7 @@ class Shift {
     this.note = '',
   });
 
+  final String id;
   final DateTime openedAt;
   final int openingCash;
   final DateTime? closedAt;
@@ -65,6 +70,7 @@ class Shift {
 
 class RegisterState {
   const RegisterState({
+    this.config = const PriceConfig(),
     this.lines = const [],
     this.discount,
     this.billLabel = '',
@@ -75,6 +81,8 @@ class RegisterState {
     this.lastShift,
   });
 
+  /// Tarif pajak dan service dari pengaturan usaha.
+  final PriceConfig config;
   final List<CartLine> lines;
   final DiscountPreset? discount;
   final String billLabel;
@@ -85,7 +93,7 @@ class RegisterState {
   final Shift? lastShift;
 
   Totals get totals =>
-      calculateTotals(lines, discount: discount, config: samplePriceConfig);
+      calculateTotals(lines, discount: discount, config: config);
 
   int get itemCount => lines.fold(0, (sum, l) => sum + l.quantity);
 
@@ -102,7 +110,10 @@ class Register extends Notifier<RegisterState> {
   @override
   RegisterState build() => const RegisterState();
 
+  void configure(PriceConfig config) => _set(config: config);
+
   void _set({
+    PriceConfig? config,
     List<CartLine>? lines,
     DiscountPreset? Function()? discount,
     String? billLabel,
@@ -113,6 +124,7 @@ class Register extends Notifier<RegisterState> {
     Shift? lastShift,
   }) {
     state = RegisterState(
+      config: config ?? state.config,
       lines: lines ?? state.lines,
       discount: discount == null ? state.discount : discount(),
       billLabel: billLabel ?? state.billLabel,
@@ -184,7 +196,12 @@ class Register extends Notifier<RegisterState> {
     return true;
   }
 
-  Sale pay(PaymentMethod method, int paid, {DateTime? now}) {
+  Sale pay(
+    PaymentMethod method,
+    int paid, {
+    DateTime? now,
+    String deviceCode = 'HP01',
+  }) {
     if (state.shift == null) throw StateError('Shift belum dibuka');
     if (state.lines.isEmpty) throw StateError('Pesanan kosong');
     final totals = state.totals;
@@ -198,9 +215,12 @@ class Register extends Notifier<RegisterState> {
         '${time.year}'
         '${time.month.toString().padLeft(2, '0')}'
         '${time.day.toString().padLeft(2, '0')}';
+    // Jam ikut di nomor supaya tidak berulang setelah aplikasi ditutup.
+    String two(int n) => n.toString().padLeft(2, '0');
+    final clockPart = '${two(time.hour)}${two(time.minute)}${two(time.second)}';
     final sale = Sale(
-      number:
-          'HP01-$date-${(state.sales.length + 1).toString().padLeft(4, '0')}',
+      id: newRequestId(),
+      number: '$deviceCode-$date-$clockPart-${state.sales.length + 1}',
       time: time,
       lines: state.lines,
       totals: totals,
@@ -221,7 +241,11 @@ class Register extends Notifier<RegisterState> {
   void openShift(int openingCash) {
     if (state.shift != null) return;
     _set(
-      shift: () => Shift(openedAt: DateTime.now(), openingCash: openingCash),
+      shift: () => Shift(
+        id: newRequestId(),
+        openedAt: DateTime.now(),
+        openingCash: openingCash,
+      ),
       shiftSales: const [],
     );
   }
@@ -235,6 +259,7 @@ class Register extends Notifier<RegisterState> {
     _set(
       shift: () => null,
       lastShift: Shift(
+        id: shift.id,
         openedAt: shift.openedAt,
         openingCash: shift.openingCash,
         closedAt: DateTime.now(),

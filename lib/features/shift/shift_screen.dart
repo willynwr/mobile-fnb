@@ -5,6 +5,7 @@ import '../../app/theme.dart';
 import '../../app/widgets.dart';
 import '../../core/format.dart';
 import '../pos/register.dart';
+import '../pos/sales_sync.dart';
 
 class ShiftScreen extends ConsumerStatefulWidget {
   const ShiftScreen({super.key});
@@ -136,7 +137,21 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
             FilledButton(
               onPressed: canClose
                   ? () {
+                      final cash = state.salesBy(PaymentMethod.cash);
+                      final other =
+                          state.shiftSales.fold(
+                            0,
+                            (sum, s) => sum + s.totals.total,
+                          ) -
+                          cash;
                       register.closeShift(actual, _note.text);
+                      ref
+                          .read(salesSyncProvider.notifier)
+                          .addShift(
+                            ref.read(registerProvider).lastShift!,
+                            cash: cash,
+                            other: other,
+                          );
                       _actual.clear();
                       _note.clear();
                     }

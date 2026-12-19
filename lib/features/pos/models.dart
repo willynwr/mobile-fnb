@@ -4,6 +4,12 @@ class ModifierOption {
   final String id;
   final String name;
   final int priceDelta;
+
+  factory ModifierOption.fromJson(Map<String, dynamic> json) => ModifierOption(
+    json['id'] as String,
+    json['name'] as String,
+    json['price_delta'] as int? ?? 0,
+  );
 }
 
 class ModifierGroup {
@@ -22,6 +28,17 @@ class ModifierGroup {
   final int max;
 
   bool get required => min > 0;
+
+  factory ModifierGroup.fromJson(Map<String, dynamic> json) => ModifierGroup(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    min: json['min'] as int? ?? 0,
+    max: json['max'] as int? ?? 1,
+    options: [
+      for (final o in json['options'] as List)
+        ModifierOption.fromJson(o as Map<String, dynamic>),
+    ],
+  );
 }
 
 class MenuItem {
@@ -38,6 +55,17 @@ class MenuItem {
   final String category;
   final int price;
   final List<ModifierGroup> modifierGroups;
+
+  factory MenuItem.fromJson(Map<String, dynamic> json) => MenuItem(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    category: json['category'] as String,
+    price: json['price'] as int,
+    modifierGroups: [
+      for (final g in json['modifier_groups'] as List? ?? const [])
+        ModifierGroup.fromJson(g as Map<String, dynamic>),
+    ],
+  );
 }
 
 class CartLine {

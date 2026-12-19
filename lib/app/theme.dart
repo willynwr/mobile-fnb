@@ -1,149 +1,215 @@
 import 'package:material_ui/material_ui.dart';
 
-// Warna kedai: hijau pandan sebagai dasar, kuning gula untuk tindakan uang.
-const pandan = Color(0xFF0F4C3A);
-const pandanDeep = Color(0xFF0A3629);
-const gula = Color(0xFFFFB627);
-const sambal = Color(0xFFC73E22);
-const es = Color(0xFF0E7490);
-const karamel = Color(0xFF9A5B00);
-const ubi = Color(0xFF6C4A9E);
+// Gaya iOS dengan indigo sebagai warna utama dan koral untuk tombol bayar.
+// Nama `biru` dipertahankan: artinya warna utama.
+const putih = Color(0xFFFFFFFF);
+const latar = Color(0xFFF2F2F7);
+const biru = Color(0xFF4F46E5);
+const biruTua = Color(0xFF3730A3);
+const biruMuda = Color(0xFFEEF0FF);
+const koral = Color(0xFFE93A5C);
+const garis = Color(0xFFE5E5EA);
+const teks = Color(0xFF1C1C1E);
+const redup = Color(0xFF6C6C70);
+const merah = Color(0xFFD70015);
+const jingga = Color(0xFF8F5600);
+const jinggaMuda = Color(0xFFFFF2D6);
 
-const ink = Color(0xFF14201B);
-const muted = Color(0xFF56655D);
-const canvas = Color(0xFFF1F4F0);
-const paper = Color(0xFFFFFFFF);
-const line = Color(0xFFD5DDD7);
+/// Indigo persis seperti di file logo.
+const warnaLogo = Color(0xFF2F1DA0);
 
-const fontFamily = 'PlusJakartaSans';
+const fontFamily = 'Inter';
 
 /// Angka rata lebar supaya harga mudah dibandingkan.
 const figures = [FontFeature.tabularFigures()];
 
 const headline = TextStyle(
-  fontSize: 28,
+  fontSize: 26,
   height: 1.15,
-  fontWeight: FontWeight.w800,
+  fontWeight: FontWeight.w700,
   letterSpacing: -0.6,
 );
 
 const sectionTitle = TextStyle(
   fontSize: 17,
-  fontWeight: FontWeight.w800,
-  letterSpacing: -0.2,
+  fontWeight: FontWeight.w600,
+  letterSpacing: -0.3,
 );
+
+RoundedRectangleBorder rounded(
+  double radius, [
+  BorderSide side = BorderSide.none,
+]) => RoundedRectangleBorder(
+  borderRadius: BorderRadius.circular(radius),
+  side: side,
+);
+
+/// Gaya iOS datar: bayangan hampir tidak terlihat.
+const bayang = Color(0x1F000000);
+
+List<BoxShadow> softShadow([double strength = 1]) => const [];
+
+/// Kartu putih tanpa garis di atas latar abu, seperti daftar di iOS.
+ShapeDecoration cardDecoration([double radius = 14]) =>
+    ShapeDecoration(color: putih, shape: rounded(radius));
 
 /// Tombol yang berhubungan dengan uang masuk.
 final payButtonStyle = FilledButton.styleFrom(
-  backgroundColor: gula,
-  foregroundColor: ink,
+  backgroundColor: koral,
+  foregroundColor: putih,
 );
 
 ThemeData buildTheme() {
-  final scheme = ColorScheme.fromSeed(seedColor: pandan).copyWith(
-    primary: pandan,
-    onPrimary: paper,
-    primaryContainer: const Color(0xFFD8EBE0),
-    onPrimaryContainer: pandanDeep,
-    secondaryContainer: const Color(0xFFD8EBE0),
-    onSecondaryContainer: pandanDeep,
-    surface: paper,
-    onSurface: ink,
-    onSurfaceVariant: muted,
-    outlineVariant: line,
-    error: sambal,
+  final scheme = ColorScheme.fromSeed(seedColor: biru).copyWith(
+    primary: biru,
+    onPrimary: putih,
+    primaryContainer: biruMuda,
+    onPrimaryContainer: biruTua,
+    secondaryContainer: biruMuda,
+    onSecondaryContainer: biruTua,
+    surface: putih,
+    onSurface: teks,
+    onSurfaceVariant: redup,
+    surfaceContainerLowest: putih,
+    surfaceContainerLow: putih,
+    surfaceContainer: putih,
+    surfaceContainerHigh: putih,
+    surfaceContainerHighest: biruMuda,
+    outlineVariant: garis,
+    error: merah,
   );
-  final button = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(16),
-  );
+
   const buttonText = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 16,
-    fontWeight: FontWeight.w800,
+    fontSize: 17,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.3,
   );
   OutlineInputBorder field(Color color, [double width = 1]) =>
       OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(color: color, width: width),
       );
 
   return ThemeData(
+    // Perilaku iOS di semua HP: geser balik, gulir memantul, ikon kembali.
+    platform: TargetPlatform.iOS,
+    splashFactory: NoSplash.splashFactory,
     fontFamily: fontFamily,
     colorScheme: scheme,
-    scaffoldBackgroundColor: canvas,
+    scaffoldBackgroundColor: latar,
     appBarTheme: const AppBarTheme(
-      backgroundColor: pandan,
-      foregroundColor: paper,
+      backgroundColor: latar,
+      foregroundColor: biru,
+      elevation: 0,
       scrolledUnderElevation: 0,
-      centerTitle: false,
+      surfaceTintColor: Colors.transparent,
+      centerTitle: true,
       titleTextStyle: TextStyle(
         fontFamily: fontFamily,
-        fontSize: 22,
-        fontWeight: FontWeight.w800,
-        letterSpacing: -0.4,
-        color: paper,
+        fontSize: 17,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.3,
+        color: teks,
       ),
     ),
+    drawerTheme: const DrawerThemeData(
+      backgroundColor: putih,
+      shadowColor: bayang,
+      elevation: 8,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.horizontal(right: Radius.circular(24)),
+      ),
+    ),
+    cardTheme: CardThemeData(color: putih, elevation: 0, shape: rounded(14)),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: paper,
-      indicatorColor: pandan,
-      height: 72,
+      backgroundColor: putih,
+      indicatorColor: Colors.transparent,
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
+      height: 64,
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
-          color: states.contains(WidgetState.selected) ? gula : muted,
+          color: states.contains(WidgetState.selected) ? biru : redup,
         ),
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => TextStyle(
           fontFamily: fontFamily,
-          fontSize: 12,
-          color: states.contains(WidgetState.selected) ? ink : muted,
-          fontWeight: states.contains(WidgetState.selected)
-              ? FontWeight.w800
-              : FontWeight.w500,
+          fontSize: 11,
+          color: states.contains(WidgetState.selected) ? biru : redup,
+          fontWeight: FontWeight.w500,
         ),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       // Target sentuh besar untuk kasir.
       style: FilledButton.styleFrom(
-        minimumSize: const Size(120, 56),
-        shape: button,
+        minimumSize: const Size(120, 52),
+        shape: rounded(14),
         textStyle: buttonText,
+        elevation: 0,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(64, 52),
-        backgroundColor: paper,
-        foregroundColor: ink,
-        side: const BorderSide(color: line),
-        shape: button,
+        minimumSize: const Size(64, 48),
+        backgroundColor: putih,
+        foregroundColor: biru,
+        side: const BorderSide(color: garis),
+        shape: rounded(14),
         textStyle: buttonText.copyWith(fontSize: 15),
       ),
     ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(shape: rounded(12), textStyle: buttonText),
+    ),
     chipTheme: ChipThemeData(
       color: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.selected) ? pandan : paper,
+        (states) => states.contains(WidgetState.selected) ? biru : putih,
       ),
       labelStyle: TextStyle(
         fontFamily: fontFamily,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w500,
         color: WidgetStateColor.resolveWith(
-          (states) => states.contains(WidgetState.selected) ? paper : ink,
+          (states) => states.contains(WidgetState.selected) ? putih : teks,
         ),
       ),
-      checkmarkColor: gula,
-      side: const BorderSide(color: line),
+      checkmarkColor: putih,
+      side: BorderSide.none,
       shape: const StadiumBorder(),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+      elevation: 0,
+      pressElevation: 0,
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: paper,
-      border: field(line),
-      enabledBorder: field(line),
-      focusedBorder: field(pandan, 2),
+      fillColor: putih,
+      border: field(garis),
+      enabledBorder: field(garis),
+      focusedBorder: field(biru, 2),
     ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: putih,
+      shape: rounded(14),
+      elevation: 0,
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: putih,
+      modalBackgroundColor: putih,
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: putih,
+      elevation: 3,
+      shadowColor: bayang,
+      shape: rounded(12),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: teks,
+      behavior: SnackBarBehavior.floating,
+      shape: rounded(14),
+    ),
+    dividerTheme: const DividerThemeData(color: garis, thickness: 0.5),
+    listTileTheme: const ListTileThemeData(iconColor: redup),
   );
 }

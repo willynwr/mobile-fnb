@@ -15,7 +15,6 @@ Future<CartLine?> showModifierSheet(
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: true,
-  backgroundColor: canvas,
   builder: (_) => _ModifierSheet(item: item, existing: existing),
 );
 
@@ -88,7 +87,7 @@ class _ModifierSheetState extends State<_ModifierSheet> {
                 Row(
                   children: [
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(6),
                       child: SizedBox.square(
                         dimension: 64,
                         child: MenuArt(item: widget.item, iconSize: 32),
@@ -102,7 +101,7 @@ class _ModifierSheetState extends State<_ModifierSheet> {
                           Text(widget.item.name, style: headline),
                           Text(
                             rupiah(widget.item.price),
-                            style: const TextStyle(color: muted),
+                            style: const TextStyle(color: redup),
                           ),
                         ],
                       ),

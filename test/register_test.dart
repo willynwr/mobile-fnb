@@ -14,6 +14,7 @@ void main() {
   setUp(() {
     container = ProviderContainer.test();
     register = container.read(registerProvider.notifier);
+    register.configure(samplePriceConfig);
   });
 
   test('item yang sama digabung', () {

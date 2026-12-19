@@ -9,23 +9,13 @@ import 'package:fnb_pos/features/pos/sample_data.dart';
 import 'package:fnb_pos/features/status/status_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
-class FakeApi implements ApiClient {
-  FakeApi(this.online);
-
-  bool online;
-
-  @override
-  Future<ServerHealth> health() async {
-    if (!online) throw Exception('offline');
-    return ServerHealth(database: true, serverTime: DateTime.utc(2026));
-  }
-}
+import 'support/fakes.dart';
 
 void main() {
   testWidgets('status: offline lalu terhubung setelah dicek lagi', (
     tester,
   ) async {
-    final api = FakeApi(false);
+    final api = FakeApi(online: false);
     await tester.pumpWidget(
       ProviderScope(
         retry: (_, _) => null,
@@ -49,13 +39,18 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const ProviderScope(child: FnbPosApp()));
+    await tester.pumpWidget(
+      ProviderScope(overrides: signedInOverrides(), child: const FnbPosApp()),
+    );
+    await tester.pumpAndSettle();
 
     Future<void> tap(Finder finder) async {
       await tester.tap(finder);
       await tester.pumpAndSettle();
     }
 
+    expect(find.text('Penjualan shift ini'), findsOneWidget);
+    await tap(find.text('Kasir'));
     await tap(find.widgetWithText(TextButton, 'Buka shift'));
     await tester.enterText(find.byType(TextField).last, '100000');
     await tester.pump();
@@ -85,11 +80,16 @@ void main() {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(const ProviderScope(child: FnbPosApp()));
+      await tester.pumpWidget(
+        ProviderScope(overrides: signedInOverrides(), child: const FnbPosApp()),
+      );
+      await tester.pumpAndSettle();
 
       final container = ProviderScope.containerOf(
         tester.element(find.byType(FnbPosApp)),
       );
+      await tester.tap(find.text('Kasir'));
+      await tester.pumpAndSettle();
       final register = container.read(registerProvider.notifier);
       for (final item in sampleMenu.take(5)) {
         register.addLine(CartLine(item: item));

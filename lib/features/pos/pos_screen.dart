@@ -6,11 +6,11 @@ import '../../app/theme.dart';
 import '../../app/widgets.dart';
 import '../../core/format.dart';
 import 'menu_style.dart';
+import 'catalog.dart';
 import 'models.dart';
 import 'modifier_sheet.dart';
 import 'order_slip.dart';
 import 'register.dart';
-import 'sample_data.dart';
 
 class PosScreen extends ConsumerStatefulWidget {
   const PosScreen({super.key});
@@ -36,8 +36,10 @@ class _PosScreenState extends ConsumerState<PosScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(registerProvider);
-    final categories = {for (final m in sampleMenu) m.category};
-    final items = sampleMenu
+    final catalog = ref.watch(catalogProvider);
+    final menuItems = catalog.value ?? const <MenuItem>[];
+    final categories = {for (final m in menuItems) m.category};
+    final items = menuItems
         .where(
           (m) =>
               (_category == null || m.category == _category) &&
@@ -55,7 +57,8 @@ class _PosScreenState extends ConsumerState<PosScreen> {
             _Header(
               shiftOpen: state.shift != null,
               openBills: state.openBills.length,
-              onOpenShift: () => ref.read(tabProvider.notifier).select(2),
+              onOpenShift: () =>
+                  ref.read(tabProvider.notifier).select(tabShift),
               onOpenBills: () => showOpenBills(context, ref),
               onSearch: (v) => setState(() => _query = v),
             ),
@@ -77,8 +80,8 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                         showCheckmark: false,
                         color: WidgetStateProperty.resolveWith(
                           (states) => states.contains(WidgetState.selected)
-                              ? (c == null ? pandan : categoryColor(c))
-                              : paper,
+                              ? biru
+                              : putih,
                         ),
                         onSelected: (_) => setState(() => _category = c),
                       ),
@@ -87,7 +90,19 @@ class _PosScreenState extends ConsumerState<PosScreen> {
               ),
             ),
             Expanded(
-              child: items.isEmpty
+              child: catalog.isLoading && menuItems.isEmpty
+                  ? const Center(child: CircularProgressIndicator())
+                  : catalog.hasError && menuItems.isEmpty
+                  ? Center(
+                      child: TextButton.icon(
+                        onPressed: () => ref.invalidate(catalogProvider),
+                        icon: const Icon(Icons.refresh),
+                        label: const Text(
+                          'Menu gagal dimuat. Sambungkan internet lalu ketuk.',
+                        ),
+                      ),
+                    )
+                  : items.isEmpty
                   ? const EmptyState(
                       'Menu tidak ditemukan. Coba kata lain.',
                       icon: Icons.search_off,
@@ -181,12 +196,13 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: pandan,
-      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
+      color: putih,
+      elevation: 0,
+      shadowColor: bayang,
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -194,15 +210,10 @@ class _Header extends StatelessWidget {
                 height: 40,
                 child: Row(
                   children: [
-                    Expanded(
-                      child: Text(
-                        'Kasir',
-                        style: headline.copyWith(color: paper),
-                      ),
-                    ),
+                    Expanded(child: Text('Kasir', style: headline)),
                     if (openBills > 0)
                       TextButton.icon(
-                        style: TextButton.styleFrom(foregroundColor: gula),
+                        style: TextButton.styleFrom(foregroundColor: jingga),
                         onPressed: onOpenBills,
                         icon: const Icon(Icons.pause_circle),
                         label: Text('Open bill ($openBills)'),
@@ -210,8 +221,8 @@ class _Header extends StatelessWidget {
                     if (!shiftOpen)
                       TextButton(
                         style: TextButton.styleFrom(
-                          backgroundColor: gula,
-                          foregroundColor: ink,
+                          backgroundColor: biru,
+                          foregroundColor: putih,
                           textStyle: const TextStyle(
                             fontFamily: fontFamily,
                             fontWeight: FontWeight.w800,
@@ -228,7 +239,7 @@ class _Header extends StatelessWidget {
                   padding: EdgeInsets.only(top: 2),
                   child: Text(
                     'Shift belum dibuka, bayaran belum bisa diterima.',
-                    style: TextStyle(color: Color(0xFFCFE3D8), fontSize: 13),
+                    style: TextStyle(color: redup, fontSize: 13),
                   ),
                 ),
               const SizedBox(height: 12),
@@ -261,74 +272,86 @@ class _MenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = categoryColor(item.category);
-    return Material(
-      color: paper,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: count > 0
-            ? BorderSide(color: color, width: 2.5)
-            : BorderSide.none,
+    final picked = count > 0;
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        shape: rounded(18),
+        shadows: softShadow(picked ? 1 : 0.6),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  MenuArt(item: item, iconSize: 38),
-                  if (count > 0)
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: CircleAvatar(
-                        radius: 15,
-                        backgroundColor: gula,
-                        foregroundColor: ink,
-                        child: Text(
-                          '$count',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
+      child: Material(
+        color: putih,
+        shape: rounded(
+          18,
+          BorderSide(color: picked ? biru : garis, width: picked ? 2 : 1),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    MenuArt(item: item, iconSize: 38),
+                    if (picked)
+                      Positioned(
+                        top: 8,
+                        left: 8,
+                        child: Material(
+                          color: biru,
+                          shape: rounded(10),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 3,
+                            ),
+                            child: Text(
+                              '$count',
+                              style: const TextStyle(
+                                color: putih,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                fontFeatures: figures,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 9, 12, 11),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 9, 12, 11),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: redup,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    rupiah(item.price),
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
-                      fontFeatures: figures,
+                    const SizedBox(height: 2),
+                    Text(
+                      rupiah(item.price),
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
+                        fontFeatures: figures,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

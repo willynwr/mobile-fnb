@@ -11,17 +11,29 @@ class TearLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const Padding(
     padding: EdgeInsets.symmetric(vertical: 10),
-    child: CustomPaint(size: Size(double.infinity, 1), painter: _Dashes()),
+    child: _TearPaint(),
+  );
+}
+
+class _TearPaint extends StatelessWidget {
+  const _TearPaint();
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: const Size(double.infinity, 1),
+    painter: _Dashes(Theme.of(context).colorScheme.outlineVariant),
   );
 }
 
 class _Dashes extends CustomPainter {
-  const _Dashes();
+  const _Dashes(this.color);
+
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = line
+      ..color = color
       ..strokeWidth = 1.5;
     for (var x = 0.0; x < size.width; x += 8) {
       canvas.drawLine(Offset(x, 0), Offset(x + 4, 0), paint);
@@ -29,7 +41,7 @@ class _Dashes extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Dashes oldDelegate) => false;
+  bool shouldRepaint(_Dashes oldDelegate) => oldDelegate.color != color;
 }
 
 /// Kertas struk dengan tepi sobek di atas dan bawah.
@@ -39,10 +51,14 @@ class TornPaper extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => ClipPath(
+  Widget build(BuildContext context) => PhysicalShape(
     clipper: const _TornClipper(),
+    clipBehavior: Clip.antiAlias,
+    color: putih,
+    elevation: 2,
+    shadowColor: bayang,
     child: Material(
-      color: paper,
+      type: MaterialType.transparency,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: child,
@@ -78,19 +94,25 @@ class _TornClipper extends CustomClipper<Path> {
   bool shouldReclip(_TornClipper oldClipper) => false;
 }
 
-/// Wadah putih membulat untuk satu kelompok isi.
+/// Kartu putih untuk satu kelompok isi.
 class Panel extends StatelessWidget {
-  const Panel({super.key, required this.children, this.color = paper});
+  const Panel({
+    super.key,
+    required this.children,
+    this.color = putih,
+    this.borderColor = garis,
+  });
 
   final List<Widget> children;
   final Color color;
+  final Color borderColor;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: Material(
       color: color,
-      borderRadius: BorderRadius.circular(20),
+      shape: rounded(14),
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
@@ -102,7 +124,42 @@ class Panel extends StatelessWidget {
   );
 }
 
-/// Angka besar di atas latar pandan.
+/// Nilai uang berukuran besar; mengecil sendiri kalau tidak muat.
+class BigAmount extends StatelessWidget {
+  const BigAmount(
+    this.amount, {
+    super.key,
+    this.height = 48,
+    this.alignment = Alignment.centerLeft,
+  });
+
+  final int amount;
+  final double height;
+  final Alignment alignment;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: height,
+    width: double.infinity,
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: alignment,
+      child: Text(
+        rupiah(amount),
+        style: TextStyle(
+          fontSize: height * 0.75,
+          height: 1.1,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -1,
+          color: biruTua,
+          fontFeatures: figures,
+        ),
+      ),
+    ),
+  );
+}
+
+/// Angka terpenting di layar.
 class MoneyHero extends StatelessWidget {
   const MoneyHero({super.key, required this.label, required this.amount});
 
@@ -111,33 +168,34 @@ class MoneyHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Panel(
-    color: pandan,
+    color: biruMuda,
     children: [
       Text(
         label,
-        style: const TextStyle(
-          color: Color(0xFFCFE3D8),
-          fontWeight: FontWeight.w600,
-        ),
+        style: const TextStyle(color: redup, fontWeight: FontWeight.w600),
       ),
-      const SizedBox(height: 4),
-      FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Text(
-          rupiah(amount),
-          style: const TextStyle(
-            fontSize: 42,
-            height: 1.1,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -1.2,
-            color: paper,
-            fontFeatures: figures,
-          ),
-        ),
-      ),
+      const SizedBox(height: 6),
+      BigAmount(amount),
     ],
   );
+}
+
+/// Dulu garis warna di puncak kartu; gaya iOS tidak memakainya.
+class AccentBar extends StatelessWidget {
+  const AccentBar({super.key});
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
+/// Latar layar: abu muda polos.
+class Backdrop extends StatelessWidget {
+  const Backdrop({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(color: latar, child: child);
 }
 
 class AmountRow extends StatelessWidget {
@@ -149,11 +207,12 @@ class AmountRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final style = TextStyle(
       fontSize: strong ? 22 : 14,
       fontWeight: strong ? FontWeight.w800 : FontWeight.w500,
       letterSpacing: strong ? -0.4 : 0,
-      color: strong ? ink : muted,
+      color: strong ? colors.onSurface : colors.onSurfaceVariant,
       fontFeatures: figures,
     );
     return Padding(
@@ -161,7 +220,7 @@ class AmountRow extends StatelessWidget {
       child: Row(
         children: [
           Expanded(child: Text(label, style: style)),
-          Text(rupiah(amount), style: style.copyWith(color: ink)),
+          Text(rupiah(amount), style: style.copyWith(color: colors.onSurface)),
         ],
       ),
     );
@@ -210,17 +269,22 @@ class EmptyState extends StatelessWidget {
       padding: const EdgeInsets.all(32),
       child: Column(
         children: [
-          CircleAvatar(
-            radius: 36,
-            backgroundColor: const Color(0xFFD8EBE0),
-            foregroundColor: pandan,
-            child: Icon(icon, size: 34),
+          Material(
+            color: biruMuda,
+            shape: const CircleBorder(),
+            child: SizedBox.square(
+              dimension: 76,
+              child: Icon(icon, size: 34, color: biru),
+            ),
           ),
           const SizedBox(height: 14),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: muted, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),

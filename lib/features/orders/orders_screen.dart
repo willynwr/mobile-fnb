@@ -28,8 +28,8 @@ class OrdersScreen extends ConsumerWidget {
                   for (final bill in state.openBills)
                     _OrderTile(
                       icon: Icons.pause,
-                      iconBackground: gula,
-                      iconColor: ink,
+                      iconBackground: jinggaMuda,
+                      iconColor: jingga,
                       title: bill.label,
                       subtitle: '${bill.lines.length} baris item',
                       trailing: 'Lanjutkan',
@@ -38,7 +38,7 @@ class OrdersScreen extends ConsumerWidget {
                             .read(registerProvider.notifier)
                             .resumeBill(bill);
                         if (resumed) {
-                          ref.read(tabProvider.notifier).select(0);
+                          ref.read(tabProvider.notifier).select(tabPos);
                         } else {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
@@ -59,8 +59,8 @@ class OrdersScreen extends ConsumerWidget {
                 for (final sale in state.sales)
                   _OrderTile(
                     icon: paymentIcon(sale.method),
-                    iconBackground: pandan,
-                    iconColor: paper,
+                    iconBackground: biruMuda,
+                    iconColor: biru,
                     title: rupiah(sale.totals.total),
                     subtitle:
                         '${sale.number}\nPukul ${clock(sale.time)}, ${sale.method.label}',
@@ -105,16 +105,20 @@ class _OrderTile extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
     child: Material(
-      color: paper,
-      borderRadius: BorderRadius.circular(20),
+      color: putih,
+      elevation: 0,
+      shadowColor: bayang,
+      shape: rounded(18, const BorderSide(color: garis)),
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        leading: CircleAvatar(
-          radius: 22,
-          backgroundColor: iconBackground,
-          foregroundColor: iconColor,
-          child: Icon(icon),
+        leading: Material(
+          color: iconBackground,
+          shape: rounded(12),
+          child: SizedBox.square(
+            dimension: 44,
+            child: Icon(icon, color: iconColor),
+          ),
         ),
         title: Text(
           title,

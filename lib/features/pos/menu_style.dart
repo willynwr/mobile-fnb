@@ -3,15 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 import 'models.dart';
 
-/// Warna menandai kategori, supaya menu bisa dicari sekilas.
-Color categoryColor(String category) => switch (category) {
-  'Minuman' => es,
-  'Makanan' => sambal,
-  'Camilan' => karamel,
-  'Jasa' => ubi,
-  _ => pandan,
-};
-
 IconData menuIcon(MenuItem item) => switch (item.id) {
   'm1' || 'm3' => Icons.local_cafe,
   'm2' => Icons.local_drink,
@@ -24,7 +15,7 @@ IconData menuIcon(MenuItem item) => switch (item.id) {
   _ => Icons.restaurant,
 };
 
-/// Kotak berwarna dengan ikon, pengganti foto menu.
+/// Kotak biru muda dengan ikon, pengganti foto menu.
 class MenuArt extends StatelessWidget {
   const MenuArt({super.key, required this.item, this.iconSize = 40});
 
@@ -32,13 +23,10 @@ class MenuArt extends StatelessWidget {
   final double iconSize;
 
   @override
-  Widget build(BuildContext context) {
-    final color = categoryColor(item.category);
-    return ColoredBox(
-      color: color.withValues(alpha: 0.13),
-      child: Center(
-        child: Icon(menuIcon(item), size: iconSize, color: color),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ColoredBox(
+    color: biruMuda,
+    child: Center(
+      child: Icon(menuIcon(item), size: iconSize, color: biru),
+    ),
+  );
 }

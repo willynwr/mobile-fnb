@@ -6,9 +6,10 @@ import '../../app/theme.dart';
 import '../../app/widgets.dart';
 import '../../core/format.dart';
 import 'modifier_sheet.dart';
+import 'models.dart';
 import 'payment_screen.dart';
 import 'register.dart';
-import 'sample_data.dart';
+import 'settings.dart';
 
 /// Pesanan aktif di layar penuh (HP).
 class OrderPage extends StatelessWidget {
@@ -33,7 +34,12 @@ class OrderSlip extends ConsumerWidget {
 
     return Padding(
       padding: const EdgeInsets.all(12),
-      child: TornPaper(
+      child: Material(
+        color: putih,
+        elevation: 0,
+        shadowColor: bayang,
+        shape: rounded(22, const BorderSide(color: garis)),
+        clipBehavior: Clip.antiAlias,
         child: state.lines.isEmpty
             ? const EmptyState('Belum ada item. Pilih menu untuk mulai.')
             : Material(
@@ -143,9 +149,16 @@ class OrderSlip extends ConsumerWidget {
                           Wrap(
                             spacing: 8,
                             children: [
-                              for (final d in sampleDiscounts)
+                              for (final d
+                                  in ref
+                                          .watch(settingsProvider)
+                                          .value
+                                          ?.discounts ??
+                                      const <DiscountPreset>[])
                                 FilterChip(
-                                  label: Text('${d.name} ${d.rateBps ~/ 100}%'),
+                                  label: Text(
+                                    '${d.name} ${percent(d.rateBps)}',
+                                  ),
                                   selected: state.discount?.id == d.id,
                                   onSelected: (on) =>
                                       register.setDiscount(on ? d : null),
@@ -161,18 +174,32 @@ class OrderSlip extends ConsumerWidget {
                           if (totals.tax > 0)
                             AmountRow(
                               totals.taxInclusive
-                                  ? 'Termasuk pajak (contoh)'
-                                  : 'Pajak (contoh 10%)',
+                                  ? 'Termasuk pajak'
+                                  : 'Pajak ${percent(state.config.taxBps)}',
                               totals.tax,
                             ),
                           const TearLine(),
-                          AmountRow('Total', totals.total, strong: true),
+                          const Text(
+                            'Total',
+                            style: TextStyle(
+                              color: redup,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          BigAmount(
+                            totals.total,
+                            height: 42,
+                            alignment: Alignment.centerRight,
+                          ),
                           const SizedBox(height: 12),
                           FilledButton(
                             style: payButtonStyle,
                             onPressed: state.shift == null
                                 ? () {
-                                    ref.read(tabProvider.notifier).select(2);
+                                    ref
+                                        .read(tabProvider.notifier)
+                                        .select(tabShift);
                                     Navigator.of(context)
                                         .popUntil((r) => r.isFirst);
                                   }
@@ -293,7 +320,6 @@ Future<void> showOpenBills(BuildContext context, WidgetRef ref) =>
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      backgroundColor: paper,
       builder: (sheet) => ListView(
         shrinkWrap: true,
         children: [
