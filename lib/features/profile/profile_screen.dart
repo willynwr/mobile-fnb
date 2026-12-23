@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/sidebar_scope.dart';
 import '../../app/theme.dart';
 import '../../app/widgets.dart';
 import '../access/access_controller.dart';
@@ -21,10 +20,7 @@ class ProfileScreen extends ConsumerWidget {
     final device = signedIn?.device;
 
     return Scaffold(
-      appBar: AppBar(
-        leading: SidebarScope.button(context),
-        title: const Text('Profil'),
-      ),
+      appBar: AppBar(title: const Text('Profil')),
       body: ListView(
         padding: const EdgeInsets.all(14),
         children: [

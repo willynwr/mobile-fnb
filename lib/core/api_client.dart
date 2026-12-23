@@ -264,6 +264,24 @@ class ApiClient {
     body: product,
   );
 
+  Future<Map<String, dynamic>> inventory(String token) =>
+      _send('GET', 'inventory', token: token);
+
+  /// `id` kosong = bahan baru.
+  Future<void> saveIngredient(
+    String token,
+    Map<String, dynamic> ingredient, {
+    String? id,
+  }) => _send(
+    id == null ? 'POST' : 'PATCH',
+    id == null ? 'inventory/ingredients' : 'inventory/ingredients/$id',
+    token: token,
+    body: ingredient,
+  );
+
+  Future<void> moveStock(String token, Map<String, dynamic> movement) =>
+      _send('POST', 'inventory/movements', token: token, body: movement);
+
   /// Aman dikirim ulang: server mengenali `id` yang sama.
   Future<void> sendSale(String deviceToken, Map<String, dynamic> sale) =>
       _send('POST', 'sales', token: deviceToken, body: sale);

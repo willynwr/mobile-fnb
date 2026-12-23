@@ -8,6 +8,7 @@ import '../../core/format.dart';
 import '../access/access_controller.dart';
 import '../access/owner_admin_screen.dart';
 import '../finance/owner_home.dart';
+import '../inventory/stock_home.dart';
 import '../pos/payment_screen.dart';
 import '../pos/register.dart';
 import '../status/status_screen.dart';
@@ -26,6 +27,8 @@ class HomeScreen extends ConsumerWidget {
     if (signedIn?.employee.can('report.financial') ?? false) {
       return OwnerHome(session: signedIn!);
     }
+
+    if (signedIn?.employee.managesStock ?? false) return const StockHome();
 
     return Scaffold(
       body: UnderHeader(

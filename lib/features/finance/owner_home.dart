@@ -33,43 +33,37 @@ class OwnerHome extends ConsumerWidget {
       }
     });
 
+    // Header digambar oleh kerangka Owner.
     return Scaffold(
-      body: UnderHeader(
-        header: TopBar(
-          business: session.device.businessName,
-          name: session.employee.displayName,
-          showAccount: false,
-        ),
-        body: Backdrop(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
-              child: RefreshIndicator(
-                onRefresh: () {
-                  ref.invalidate(monitorProvider);
-                  return ref.refresh(financeProvider.future);
-                },
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(
-                    16,
-                    16 + headerRadius,
-                    16,
-                    16,
-                  ),
-                  children: [
-                    ...data.when(
-                      skipLoadingOnReload: true,
-                      loading: () => const [
-                        Padding(
-                          padding: EdgeInsets.all(48),
-                          child: Center(child: CircularProgressIndicator()),
-                        ),
-                      ],
-                      error: (error, _) => [FinanceErrorCard(error)],
-                      data: (summary) => _content(context, ref, summary),
-                    ),
-                  ],
+      body: Backdrop(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: RefreshIndicator(
+              onRefresh: () {
+                ref.invalidate(monitorProvider);
+                return ref.refresh(financeProvider.future);
+              },
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  16,
+                  16 + headerRadius,
+                  16,
+                  16,
                 ),
+                children: [
+                  ...data.when(
+                    skipLoadingOnReload: true,
+                    loading: () => const [
+                      Padding(
+                        padding: EdgeInsets.all(48),
+                        child: Center(child: CircularProgressIndicator()),
+                      ),
+                    ],
+                    error: (error, _) => [FinanceErrorCard(error)],
+                    data: (summary) => _content(context, ref, summary),
+                  ),
+                ],
               ),
             ),
           ),

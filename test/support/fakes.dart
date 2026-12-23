@@ -250,6 +250,36 @@ class FakeApi extends ApiClient {
     }
   }
 
+  final List<Map<String, dynamic>> stockMoves = [];
+
+  @override
+  Future<Map<String, dynamic>> inventory(String token) async => {
+    'ingredients': [
+      {
+        'id': 'ing-1',
+        'name': 'Susu segar',
+        'unit': 'liter',
+        'stock': 6,
+        'min_stock': 8,
+        'value': 114000,
+        'low': true,
+        'is_active': true,
+      },
+    ],
+    'movements': <Map<String, dynamic>>[],
+  };
+
+  @override
+  Future<void> saveIngredient(
+    String token,
+    Map<String, dynamic> ingredient, {
+    String? id,
+  }) async {}
+
+  @override
+  Future<void> moveStock(String token, Map<String, dynamic> movement) async =>
+      stockMoves.add(movement);
+
   @override
   Future<void> sendSale(String deviceToken, Map<String, dynamic> sale) async {
     _need();
@@ -551,4 +581,24 @@ List<Override> accessOverrides(
   apiClientProvider.overrideWithValue(api),
   sessionStoreProvider.overrideWithValue(store),
   devLoginProvider.overrideWithValue(devLogin),
+];
+
+class ManagerAccess extends AccessController {
+  @override
+  Future<AccessState> build() async => const SignedIn(
+    testDevice,
+    EmployeeSession(
+      employeeId: 'e-manager',
+      displayName: 'Dewi',
+      roleName: 'Manager',
+      permissions: ['pos.sell', 'inventory.view', 'inventory.manage'],
+      token: 'employee-token',
+    ),
+  );
+}
+
+List<Override> managerOverrides(FakeApi api) => [
+  apiClientProvider.overrideWithValue(api),
+  sessionStoreProvider.overrideWithValue(MemorySessionStore()),
+  accessProvider.overrideWith(ManagerAccess.new),
 ];

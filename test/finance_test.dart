@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fnb_pos/app/app.dart';
 import 'package:fnb_pos/app/shell.dart';
+import 'package:fnb_pos/features/home/widgets.dart';
 import 'package:fnb_pos/features/finance/export_button.dart';
 import 'package:fnb_pos/core/format.dart';
 import 'package:fnb_pos/features/finance/cash_chart.dart';
@@ -218,9 +219,41 @@ void main() {
       expect(find.widgetWithText(ListTile, 'Pengeluaran'), findsOneWidget);
       await _tap(tester, find.byKey(const ValueKey('account')));
       expect(find.widgetWithText(AppBar, 'Profil'), findsOneWidget);
+      // Menu pembukuan terbuka tanpa menutupi header dan sidebar.
+      await _tap(tester, find.widgetWithText(ListTile, 'Pengeluaran'));
+      expect(find.widgetWithText(AppBar, 'Pengeluaran'), findsOneWidget);
+      expect(find.byType(TopBar), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'Pemasukan'), findsOneWidget);
+      await _tap(tester, find.widgetWithText(ListTile, 'Beranda'));
+      expect(find.text('Uang usaha sekarang'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('Manager mengelola stok dan tetap bisa ke kasir', (tester) async {
+    final api = FakeApi();
+    await _start(tester, managerOverrides(api));
+    expect(find.text('Nilai stok sekarang'), findsOneWidget);
+    expect(find.text('Menipis'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+
+    await _menu(tester, 'Belanja bahan');
+    await _tap(tester, find.byKey(const ValueKey('ingredient')));
+    await _tap(tester, find.text('Susu segar').last);
+    await tester.enterText(find.byKey(const ValueKey('quantity')), '2,5');
+    await tester.enterText(find.byKey(const ValueKey('total')), '50000');
+    await _tap(tester, find.text('Simpan'));
+    expect(api.stockMoves.single['quantity'], 2.5);
+    expect(api.stockMoves.single['account'], 'cash');
+
+    for (final label in ['Bahan baku', 'Riwayat stok', 'Kasir', 'Order']) {
+      await _menu(tester, label);
+      expect(tester.takeException(), isNull);
+    }
+    await tester.tap(find.byTooltip('Menu'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ListTile, 'Setor modal'), findsNothing);
+  });
 
   testWidgets('Owner tetap di Beranda walau tab kasir tertinggal', (
     tester,

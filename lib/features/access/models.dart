@@ -154,6 +154,9 @@ class EmployeeSession {
   bool get offline => token == null;
 
   bool can(String permission) => permissions.contains(permission);
+
+  /// Manager: mengelola stok, tanpa pembukuan.
+  bool get managesStock => can('inventory.manage') && !can('report.financial');
 }
 
 /// Hak sementara Owner untuk mengatur karyawan dan perangkat. Hanya di memori.

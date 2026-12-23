@@ -13,9 +13,13 @@ import '../finance/shifts_screen.dart';
 import '../finance/cashflow_screen.dart';
 import '../finance/entry_form.dart';
 import '../finance/models.dart';
+import '../inventory/history_screen.dart';
+import '../inventory/ingredients_screen.dart';
+import '../inventory/movement_form.dart';
+import 'owner_content.dart';
 
-/// Semua menu Owner: dashboard, pembukuan, dan usaha. Owner tidak berjualan,
-/// jadi tidak ada menu kasir.
+/// Menu samping. Owner: pembukuan, laporan, dan usaha (tanpa kasir).
+/// Manager: stok dan kasir.
 class OwnerSidebar extends ConsumerWidget {
   const OwnerSidebar({
     super.key,
@@ -39,22 +43,35 @@ class OwnerSidebar extends ConsumerWidget {
       action();
     }
 
-    Widget tabItem(IconData icon, String label, int index) => _Item(
-      icon,
-      label,
-      selected: tab == index,
-      onTap: () => run(() => ref.read(tabProvider.notifier).select(index)),
+    final nav = ref.watch(ownerNavProvider);
+
+    void select(int index) => run(() {
+      nav.closeAll();
+      ref.read(tabProvider.notifier).select(index);
+    });
+
+    Widget highlight(Widget Function(String? open) builder) =>
+        ValueListenableBuilder<String?>(
+          valueListenable: nav.menu,
+          builder: (_, open, _) => builder(open),
+        );
+
+    Widget tabItem(IconData icon, String label, int index) => highlight(
+      (open) => _Item(
+        icon,
+        label,
+        selected: open == null && tab == index,
+        onTap: () => select(index),
+      ),
     );
 
-    Widget screenItem(IconData icon, String label, Widget screen) => _Item(
-      icon,
-      label,
-      onTap: () {
-        final navigator = Navigator.of(context);
-        run(
-          () => navigator.push(MaterialPageRoute<void>(builder: (_) => screen)),
-        );
-      },
+    Widget screenItem(IconData icon, String label, Widget screen) => highlight(
+      (open) => _Item(
+        icon,
+        label,
+        selected: open == label,
+        onTap: () => run(() => nav.open(label, screen)),
+      ),
     );
 
     Widget entryItem(IconData icon, FinanceType type) =>
@@ -93,46 +110,69 @@ class OwnerSidebar extends ConsumerWidget {
                 style: const TextStyle(color: redup),
               ),
               trailing: const Icon(Icons.chevron_right, color: redup),
-              onTap: () =>
-                  run(() => ref.read(tabProvider.notifier).select(tabProfile)),
+              onTap: () => select(tabProfile),
             ),
             const Divider(height: 12),
             tabItem(Icons.dashboard_outlined, 'Beranda', tabHome),
-            const _Group('Pembukuan'),
-            entryItem(Icons.payments_outlined, FinanceType.expense),
-            entryItem(Icons.add_card, FinanceType.income),
-            entryItem(Icons.savings_outlined, FinanceType.capitalIn),
-            entryItem(Icons.person_remove_outlined, FinanceType.ownerDraw),
-            entryItem(Icons.swap_horiz, FinanceType.transfer),
-            screenItem(
-              Icons.receipt_long_outlined,
-              'Arus kas',
-              const CashflowScreen(),
-            ),
-            const _Group('Laporan'),
-            screenItem(Icons.trending_up, 'Laba rugi', const ProfitScreen()),
-            screenItem(
-              Icons.receipt_long_outlined,
-              'Penjualan',
-              const SalesScreen(),
-            ),
-            screenItem(Icons.schedule, 'Shift', const ShiftsScreen()),
-            const _Group('Usaha'),
-            screenItem(
-              Icons.settings_outlined,
-              'Pengaturan',
-              const SettingsScreen(),
-            ),
-            screenItem(
-              Icons.inventory_2_outlined,
-              'Produk',
-              const ProductsScreen(),
-            ),
-            screenItem(
-              Icons.group_outlined,
-              'Karyawan',
-              const OwnerAdminScreen(),
-            ),
+            if (session.employee.managesStock) ...[
+              const _Group('Stok'),
+              screenItem(
+                Icons.kitchen_outlined,
+                'Bahan baku',
+                const IngredientsScreen(),
+              ),
+              for (final (icon, type) in const [
+                (Icons.shopping_cart_outlined, MovementType.purchase),
+                (Icons.delete_outline, MovementType.waste),
+                (Icons.fact_check_outlined, MovementType.opname),
+              ])
+                screenItem(icon, type.label, MovementForm(type: type)),
+              screenItem(
+                Icons.history,
+                'Riwayat stok',
+                const StockHistoryScreen(),
+              ),
+              const _Group('Kasir'),
+              tabItem(Icons.point_of_sale, 'Kasir', tabPos),
+              tabItem(Icons.receipt_long, 'Order', tabOrders),
+              tabItem(Icons.schedule, 'Shift', tabShift),
+            ] else ...[
+              const _Group('Pembukuan'),
+              entryItem(Icons.payments_outlined, FinanceType.expense),
+              entryItem(Icons.add_card, FinanceType.income),
+              entryItem(Icons.savings_outlined, FinanceType.capitalIn),
+              entryItem(Icons.person_remove_outlined, FinanceType.ownerDraw),
+              entryItem(Icons.swap_horiz, FinanceType.transfer),
+              screenItem(
+                Icons.receipt_long_outlined,
+                'Arus kas',
+                const CashflowScreen(),
+              ),
+              const _Group('Laporan'),
+              screenItem(Icons.trending_up, 'Laba rugi', const ProfitScreen()),
+              screenItem(
+                Icons.receipt_long_outlined,
+                'Penjualan',
+                const SalesScreen(),
+              ),
+              screenItem(Icons.schedule, 'Shift', const ShiftsScreen()),
+              const _Group('Usaha'),
+              screenItem(
+                Icons.settings_outlined,
+                'Pengaturan',
+                const SettingsScreen(),
+              ),
+              screenItem(
+                Icons.inventory_2_outlined,
+                'Produk',
+                const ProductsScreen(),
+              ),
+              screenItem(
+                Icons.group_outlined,
+                'Karyawan',
+                const OwnerAdminScreen(),
+              ),
+            ],
             _Item(
               Icons.lock_outline,
               'Kunci',

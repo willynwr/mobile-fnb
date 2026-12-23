@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/access/access_controller.dart';
 import '../features/home/home_screen.dart';
+import '../features/home/owner_content.dart';
 import '../features/home/owner_sidebar.dart';
 import '../features/home/widgets.dart';
 import '../features/orders/orders_screen.dart';
@@ -60,6 +61,11 @@ class CashierShell extends ConsumerWidget {
     final owner = access is SignedIn && access.employee.can('report.financial')
         ? access
         : null;
+    // Manager memakai sidebar yang sama, ditambah menu stok dan kasir.
+    final manager = access is SignedIn && access.employee.managesStock
+        ? access
+        : null;
+    final sidebarUser = owner ?? manager;
     // Owner tidak punya layar kasir. Bila kasir sebelumnya meninggalkan salah
     // satu tab itu, Owner tetap melihat Beranda.
     final ownerTab = tab == tabProfile ? tabProfile : tabHome;
@@ -80,7 +86,7 @@ class CashierShell extends ConsumerWidget {
       ],
     );
 
-    if (owner != null) {
+    if (sidebarUser != null) {
       final wide = MediaQuery.sizeOf(context).width >= sidebarBreakpoint;
       return Scaffold(
         drawer: wide
@@ -88,8 +94,8 @@ class CashierShell extends ConsumerWidget {
             : Drawer(
                 backgroundColor: putih,
                 child: OwnerSidebar(
-                  session: owner,
-                  tab: ownerTab,
+                  session: sidebarUser,
+                  tab: owner == null ? tab : ownerTab,
                   inDrawer: true,
                 ),
               ),
@@ -105,7 +111,7 @@ class CashierShell extends ConsumerWidget {
               child: Builder(
                 builder: (context) => SidebarScope(
                   open: wide ? null : () => Scaffold.of(context).openDrawer(),
-                  child: screens,
+                  child: OwnerContent(session: sidebarUser, root: screens),
                 ),
               ),
             ),
@@ -135,8 +141,8 @@ class CashierShell extends ConsumerWidget {
                   child: Material(
                     type: MaterialType.transparency,
                     child: OwnerSidebar(
-                      session: owner,
-                      tab: ownerTab,
+                      session: sidebarUser,
+                      tab: owner == null ? tab : ownerTab,
                       inDrawer: false,
                     ),
                   ),
