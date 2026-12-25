@@ -25,7 +25,11 @@ const tabProfile = 4;
 
 class SelectedTab extends Notifier<int> {
   @override
-  int build() => tabHome;
+  int build() {
+    // Setelah dikunci, karyawan berikutnya mulai dari layar awal lagi.
+    ref.watch(accessProvider.select((a) => a.value is SignedIn));
+    return tabHome;
+  }
 
   void select(int index) => state = index;
 }
@@ -70,7 +74,12 @@ class CashierShell extends ConsumerWidget {
     // satu tab itu, Owner tetap melihat Beranda.
     final ownerTab = tab == tabProfile ? tabProfile : tabHome;
     final screens = IndexedStack(
-      index: owner == null ? tab : ownerTab,
+      // Kasir tidak punya Beranda: layar awalnya adalah Kasir.
+      index: owner != null
+          ? ownerTab
+          : manager == null && tab == tabHome
+          ? tabPos
+          : tab,
       children: [
         const HomeScreen(),
         if (owner == null) ...const [
@@ -156,13 +165,11 @@ class CashierShell extends ConsumerWidget {
     return Scaffold(
       body: screens,
       bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
-        onDestinationSelected: ref.read(tabProvider.notifier).select,
+        // Urutan menu dimulai dari Kasir.
+        selectedIndex: tab == tabHome ? 0 : tab - tabPos,
+        onDestinationSelected: (i) =>
+            ref.read(tabProvider.notifier).select(tabPos + i),
         destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            label: 'Beranda',
-          ),
           NavigationDestination(
             icon: Icon(Icons.point_of_sale),
             label: 'Kasir',

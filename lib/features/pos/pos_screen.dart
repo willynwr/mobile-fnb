@@ -49,7 +49,11 @@ class _PosScreenState extends ConsumerState<PosScreen> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 840;
+        // Tablet, tegak maupun mendatar, menampilkan keranjang di samping.
+        final wide =
+            constraints.maxWidth >= 840 ||
+            (constraints.maxWidth >= 580 && constraints.maxHeight >= 500);
+        final slipWidth = constraints.maxWidth >= 840 ? 360.0 : 290.0;
 
         final menu = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -135,9 +139,9 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Expanded(child: menu),
-                    const SizedBox(
-                      width: 380,
-                      child: SafeArea(child: OrderSlip()),
+                    SizedBox(
+                      width: slipWidth,
+                      child: const SafeArea(child: OrderSlip()),
                     ),
                   ],
                 )

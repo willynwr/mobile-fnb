@@ -33,6 +33,7 @@ const movementLabels = {
   'purchase': 'Belanja',
   'waste': 'Terbuang',
   'opname': 'Opname',
+  'sale': 'Terjual',
   'cancel': 'Batal',
 };
 

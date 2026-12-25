@@ -152,60 +152,46 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets(
-    'pairing: Owner masuk, buat PIN Settings, daftarkan HP, atur PIN, lalu kasir masuk',
-    (tester) async {
-      final api = FakeApi();
-      final store = MemorySessionStore();
-      await pumpApp(tester, api, store);
+  testWidgets('login usaha: Owner masuk, atur PIN, lalu pilih karyawan', (
+    tester,
+  ) async {
+    final api = FakeApi();
+    final store = MemorySessionStore();
+    await pumpApp(tester, api, store);
 
-      expect(find.text('Langkah 1 dari 3 · Masuk Owner'), findsOneWidget);
-      expect(find.text('Masuk dengan Google'), findsOneWidget);
-      await _tap(tester, find.text('Masuk mode pengembangan'));
+    expect(find.text('Masuk dengan akun usaha kamu'), findsOneWidget);
+    await _tap(tester, find.text('Masuk dengan Google'));
 
-      // PIN Settings baru: harus sama dua kali.
-      expect(find.text('Buat PIN Settings'), findsOneWidget);
-      await tester.enterText(find.byType(TextField).at(0), '123456');
-      await tester.enterText(find.byType(TextField).at(1), '654321');
-      await _tap(tester, find.text('Buat PIN dan lanjut'));
-      expect(find.text('Kedua PIN belum sama.'), findsOneWidget);
-      await tester.enterText(find.byType(TextField).at(1), '123456');
-      await _tap(tester, find.text('Buat PIN dan lanjut'));
+    // HP didaftarkan otomatis; usaha baru belum punya PIN karyawan.
+    expect((await store.loadDevice())?.code, 'HP01');
 
-      // Daftarkan HP.
-      expect(find.text('Langkah 2 dari 3 · Daftarkan HP'), findsOneWidget);
-      await _tap(tester, find.text('Daftarkan'));
-      expect(find.text('Langkah 3 dari 3 · Atur karyawan'), findsOneWidget);
-      expect((await store.loadDevice())?.code, 'HP01');
+    // "Mulai pakai" terkunci sampai ada yang punya PIN.
+    final start = find.widgetWithText(FilledButton, 'Mulai pakai');
+    expect(tester.widget<FilledButton>(start).onPressed, isNull);
 
-      // "Mulai pakai" terkunci sampai ada yang punya PIN.
-      final start = find.widgetWithText(FilledButton, 'Mulai pakai');
-      expect(tester.widget<FilledButton>(start).onPressed, isNull);
+    await _tap(tester, find.byKey(const ValueKey('menu-OWNER')));
+    await _tap(tester, find.text('Atur PIN'));
+    await tester.enterText(find.byKey(const ValueKey('new-pin')), '1234');
+    await tester.pump();
+    await _tap(tester, find.text('Simpan'));
+    expect(tester.widget<FilledButton>(start).onPressed, isNotNull);
 
-      await _tap(tester, find.byKey(const ValueKey('menu-OWNER')));
-      await _tap(tester, find.text('Atur PIN'));
-      await tester.enterText(find.byKey(const ValueKey('new-pin')), '1234');
-      await tester.pump();
-      await _tap(tester, find.text('Simpan'));
-      expect(tester.widget<FilledButton>(start).onPressed, isNotNull);
+    await _tap(tester, start);
+    expect(find.text('Siapa yang bertugas?'), findsOneWidget);
+    expect(
+      find.text('Kopi Contoh'),
+      findsNothing,
+    ); // nama usaha default "Usaha Saya"
+    expect(find.text('Usaha Saya'), findsOneWidget);
 
-      await _tap(tester, start);
-      expect(find.text('Siapa yang bertugas?'), findsOneWidget);
-      expect(
-        find.text('Kopi Contoh'),
-        findsNothing,
-      ); // nama usaha default "Usaha Saya"
-      expect(find.text('Usaha Saya'), findsOneWidget);
-
-      // Pilih Owner, PIN salah lalu benar.
-      await _tap(tester, find.byKey(const ValueKey('profile-OWNER')));
-      await _pin(tester, '0000');
-      expect(find.textContaining('PIN salah'), findsOneWidget);
-      await _pin(tester, '1234');
-      expect(find.text('Kasir'), findsWidgets); // masuk ke shell kasir
-      expect(find.text('Siapa yang bertugas?'), findsNothing);
-    },
-  );
+    // Pilih Owner, PIN salah lalu benar.
+    await _tap(tester, find.byKey(const ValueKey('profile-OWNER')));
+    await _pin(tester, '0000');
+    expect(find.textContaining('PIN salah'), findsOneWidget);
+    await _pin(tester, '1234');
+    expect(find.text('Kasir'), findsWidgets); // masuk ke shell kasir
+    expect(find.text('Siapa yang bertugas?'), findsNothing);
+  });
 
   testWidgets(
     'HP yang sudah terdaftar langsung minta PIN, dan bisa dikunci lagi',
@@ -270,26 +256,8 @@ void main() {
         find.text('Perangkat ini sudah dicabut oleh Owner.'),
         findsOneWidget,
       );
-      expect(find.text('Langkah 1 dari 3 · Masuk Owner'), findsOneWidget);
+      expect(find.text('Masuk dengan akun usaha kamu'), findsOneWidget);
       expect(await store.loadDevice(), isNull);
     },
   );
-
-  testWidgets('tombol mode pengembangan tersembunyi bila tidak diaktifkan', (
-    tester,
-  ) async {
-    final api = FakeApi();
-    tester.view.physicalSize = const Size(420, 900);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: accessOverrides(api, MemorySessionStore(), devLogin: false),
-        child: const FnbPosApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Masuk mode pengembangan'), findsNothing);
-    expect(find.text('Masuk dengan Google'), findsOneWidget);
-  });
 }

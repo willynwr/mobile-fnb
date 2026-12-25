@@ -14,6 +14,7 @@ import '../finance/cashflow_screen.dart';
 import '../finance/entry_form.dart';
 import '../finance/models.dart';
 import '../inventory/history_screen.dart';
+import '../inventory/hpp_screen.dart';
 import '../inventory/ingredients_screen.dart';
 import '../inventory/movement_form.dart';
 import 'owner_content.dart';
@@ -120,6 +121,16 @@ class OwnerSidebar extends ConsumerWidget {
                 Icons.kitchen_outlined,
                 'Bahan baku',
                 const IngredientsScreen(),
+              ),
+              screenItem(
+                Icons.inventory_2_outlined,
+                'Produk',
+                const ProductsScreen(),
+              ),
+              screenItem(
+                Icons.calculate_outlined,
+                'HPP produk',
+                const HppScreen(),
               ),
               for (final (icon, type) in const [
                 (Icons.shopping_cart_outlined, MovementType.purchase),

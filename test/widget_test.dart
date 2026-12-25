@@ -49,8 +49,6 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    expect(find.text('Penjualan shift ini'), findsOneWidget);
-    await tap(find.text('Kasir'));
     await tap(find.widgetWithText(TextButton, 'Buka shift'));
     await tester.enterText(find.byType(TextField).last, '100000');
     await tester.pump();
@@ -88,8 +86,6 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(FnbPosApp)),
       );
-      await tester.tap(find.text('Kasir'));
-      await tester.pumpAndSettle();
       final register = container.read(registerProvider.notifier);
       for (final item in sampleMenu.take(5)) {
         register.addLine(CartLine(item: item));

@@ -65,6 +65,16 @@ class ProfitScreen extends ConsumerWidget {
       ),
       const SizedBox(height: 14),
       SectionCard(
+        title: 'Harga pokok',
+        children: [
+          _Row('HPP produk terjual', s.cogs),
+          _Row('Bahan terbuang dan selisih stok', s.stockLoss),
+          const Divider(height: 20),
+          _Row('Laba kotor', s.revenue - s.cogs - s.stockLoss, strong: true),
+        ],
+      ),
+      const SizedBox(height: 14),
+      SectionCard(
         title: 'Pengeluaran',
         children: [
           for (final MapEntry(:key, :value) in s.byCategory.entries)
@@ -106,8 +116,8 @@ class ProfitScreen extends ConsumerWidget {
             _Row('Harga modal produk terjual', s.productCost),
             _Row('Margin', gross, strong: true),
             const Text(
-              'Perkiraan dari harga modal produk. Tidak dikurangkan lagi dari '
-              'laba karena belanja bahan sudah ada di pengeluaran.',
+              'Termasuk harga modal manual. Yang mengurangi laba hanya HPP '
+              'produk beresep.',
               style: TextStyle(color: redup, fontSize: 13),
             ),
           ],

@@ -10,7 +10,8 @@ import 'models.dart';
 import 'owner_auth_panel.dart';
 import 'session_store.dart';
 
-/// Pertama kali: Owner masuk, mendaftarkan HP ini, lalu mengatur karyawan.
+/// Login akun usaha. Sekali masuk, perangkat ini diingat dan berikutnya
+/// langsung ke pilihan karyawan.
 class SetupScreen extends ConsumerStatefulWidget {
   const SetupScreen({super.key, this.notice});
 
@@ -21,41 +22,36 @@ class SetupScreen extends ConsumerStatefulWidget {
 }
 
 class _SetupScreenState extends ConsumerState<SetupScreen> {
-  final _deviceName = TextEditingController(text: 'Kasir depan');
   AdminSession? _admin;
+
+  /// Terisi hanya bila usaha belum punya karyawan yang bisa masuk.
   PairedDevice? _device;
   bool _busy = false;
   String? _error;
 
-  @override
-  void dispose() {
-    _deviceName.dispose();
-    super.dispose();
-  }
-
-  Future<void> _register() async {
-    final admin = _admin!;
-    final name = _deviceName.text.trim();
-    if (name.isEmpty) {
-      setState(() => _error = 'Beri nama HP ini.');
-      return;
-    }
+  Future<void> _register(AdminSession admin) async {
     setState(() {
+      _admin = admin;
       _busy = true;
       _error = null;
     });
     try {
+      final api = ref.read(apiClientProvider);
       final store = ref.read(sessionStoreProvider);
-      final device = await ref
-          .read(apiClientProvider)
-          .registerDevice(
-            admin,
-            name: name,
-            fingerprint: await store.fingerprint(),
-          );
+      final device = await api.registerDevice(
+        admin,
+        name: 'Kasir',
+        fingerprint: await store.fingerprint(),
+      );
       // Simpan segera: bila aplikasi tertutup di sini, HP tetap terdaftar.
       await store.saveDevice(device);
-      if (mounted) setState(() => _device = device);
+      final employees = await api.employees(admin.ownerToken);
+      if (!mounted) return;
+      if (employees.any((e) => e.canSignIn)) {
+        await ref.read(accessProvider.notifier).pair(device);
+      } else {
+        setState(() => _device = device);
+      }
     } on ApiFailure catch (e) {
       if (!mounted) return;
       setState(() {
@@ -71,11 +67,9 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     }
   }
 
-  int get _step => _admin == null ? 1 : (_device == null ? 2 : 3);
-
   @override
   Widget build(BuildContext context) {
-    const titles = ['Masuk Owner', 'Daftarkan HP', 'Atur karyawan'];
+    final notice = widget.notice ?? (_admin == null ? _error : null);
     return Scaffold(
       body: Backdrop(
         child: SafeArea(
@@ -87,29 +81,16 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text('Siapkan HP kasir', style: headline),
+                    const Text('CASIER', style: headline),
                     const SizedBox(height: 4),
-                    Text(
-                      'Langkah $_step dari 3 · ${titles[_step - 1]}',
-                      style: const TextStyle(
+                    const Text(
+                      'Masuk dengan akun usaha kamu',
+                      style: TextStyle(
                         color: redup,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        for (var i = 1; i <= 3; i++)
-                          Expanded(
-                            child: Container(
-                              height: 4,
-                              margin: EdgeInsets.only(right: i < 3 ? 6 : 0),
-                              color: i <= _step ? biru : garis,
-                            ),
-                          ),
-                      ],
-                    ),
-                    if (widget.notice != null)
+                    if (notice != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 12),
                         child: Material(
@@ -118,7 +99,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                           child: Padding(
                             padding: const EdgeInsets.all(12),
                             child: Text(
-                              widget.notice!,
+                              notice,
                               style: const TextStyle(
                                 color: teks,
                                 fontWeight: FontWeight.w700,
@@ -152,9 +133,9 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     final admin = _admin;
     final device = _device;
     if (admin == null) {
-      return OwnerAuthPanel(onDone: (a) => setState(() => _admin = a));
+      return OwnerAuthPanel(onDone: _register);
     }
-    if (device == null) return _pairing(admin);
+    if (device == null) return _connecting(admin);
     return EmployeesAdminView(
       admin: admin,
       finishLabel: 'Mulai pakai',
@@ -166,41 +147,24 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     );
   }
 
-  Widget _pairing(AdminSession admin) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Text('Daftarkan HP ini', style: sectionTitle.copyWith(fontSize: 20)),
-      const SizedBox(height: 6),
-      Text(
-        'HP ini akan terdaftar di ${admin.business.name} dan bisa dicabut '
-        'Owner kapan saja.',
-        style: const TextStyle(color: redup),
-      ),
-      const SizedBox(height: 14),
-      TextField(
-        key: const ValueKey('device-name'),
-        controller: _deviceName,
-        decoration: const InputDecoration(
-          labelText: 'Nama HP (misal Kasir depan)',
-        ),
-      ),
-      const SizedBox(height: 12),
-      FilledButton(
-        onPressed: _busy ? null : _register,
-        child: const Text('Daftarkan'),
-      ),
-      Padding(
-        padding: const EdgeInsets.only(top: 12),
-        child: _busy
-            ? const Center(child: CircularProgressIndicator())
-            : Text(
-                _error ?? '',
-                style: const TextStyle(
-                  color: merah,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-      ),
-    ],
-  );
+  Widget _connecting(AdminSession admin) => _busy
+      ? const Padding(
+          padding: EdgeInsets.all(32),
+          child: Center(child: CircularProgressIndicator()),
+        )
+      : Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              _error ?? '',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: merah, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: () => _register(admin),
+              child: const Text('Coba lagi'),
+            ),
+          ],
+        );
 }

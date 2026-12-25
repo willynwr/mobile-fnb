@@ -16,14 +16,9 @@ class StockHome extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
     body: Backdrop(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
-          child: RefreshIndicator(
-            onRefresh: () => ref.refresh(inventoryProvider.future),
-            child: InventoryView(builder: (context, data) => _body(data)),
-          ),
-        ),
+      child: RefreshIndicator(
+        onRefresh: () => ref.refresh(inventoryProvider.future),
+        child: InventoryView(builder: (context, data) => _body(data)),
       ),
     ),
   );
@@ -37,41 +32,57 @@ class StockHome extends ConsumerWidget {
     final total = active.fold<int>(0, (sum, i) => sum + (i['value'] as int));
     final recent = rows(data, 'movements').take(5).toList();
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16 + headerRadius, 16, 16),
+    final toBuy = SectionCard(
+      title: 'Perlu dibeli',
       children: [
-        SectionCard(
-          title: 'Nilai stok sekarang',
-          children: [
-            Text(
-              rupiah(total),
-              style: headline.copyWith(fontSize: 26, color: biruTua),
-            ),
-            Text(
-              '${active.length} bahan · ${low.length} menipis',
-              style: const TextStyle(color: redup),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        SectionCard(
-          title: 'Perlu dibeli',
-          children: [
-            if (low.isEmpty)
-              const Text('Semua stok aman.', style: TextStyle(color: redup)),
-            for (final item in low) IngredientTile(item),
-          ],
-        ),
-        const SizedBox(height: 14),
-        SectionCard(
-          title: 'Pergerakan terakhir',
-          children: [
-            if (recent.isEmpty)
-              const Text('Belum ada catatan.', style: TextStyle(color: redup)),
-            for (final m in recent) MovementTile(m),
-          ],
-        ),
+        if (low.isEmpty)
+          const Text('Semua stok aman.', style: TextStyle(color: redup)),
+        for (final item in low) IngredientTile(item),
       ],
+    );
+    final movements = SectionCard(
+      title: 'Pergerakan terakhir',
+      children: [
+        if (recent.isEmpty)
+          const Text('Belum ada catatan.', style: TextStyle(color: redup)),
+        for (final m in recent) MovementTile(m),
+      ],
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) => ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16 + headerRadius, 16, 16),
+        children: [
+          SectionCard(
+            title: 'Nilai stok sekarang',
+            children: [
+              Text(
+                rupiah(total),
+                style: headline.copyWith(fontSize: 26, color: biruTua),
+              ),
+              Text(
+                '${active.length} bahan · ${low.length} menipis',
+                style: const TextStyle(color: redup),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          if (constraints.maxWidth >= 640)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: toBuy),
+                const SizedBox(width: 14),
+                Expanded(child: movements),
+              ],
+            )
+          else ...[
+            toBuy,
+            const SizedBox(height: 14),
+            movements,
+          ],
+        ],
+      ),
     );
   }
 }

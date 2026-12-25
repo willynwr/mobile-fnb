@@ -126,9 +126,7 @@ void main() {
     expect(find.text('2,5 jt'), findsNWidgets(2));
     // Daerah ketuk setinggi grafik.
     expect(tester.getSize(find.byKey(const ValueKey('chart-0'))).height, 150);
-    expect(find.text('HP kasir'), findsOneWidget);
-    expect(find.text('Aktivitas terbaru'), findsNothing);
-    expect(find.text('Belum pernah masuk'), findsOneWidget);
+    expect(find.text('HP kasir'), findsNothing);
   });
 
   testWidgets('periode bisa dipilih per bulan, tahun, dan rentang tanggal', (
@@ -338,7 +336,7 @@ void main() {
 
   testWidgets('kasir tidak melihat pembukuan', (tester) async {
     await _start(tester, signedInOverrides());
-    expect(find.text('Penjualan shift ini'), findsOneWidget);
+    expect(find.text('Beranda'), findsNothing);
     expect(find.text('Uang usaha sekarang'), findsNothing);
     expect(find.text('Setor modal'), findsNothing);
     expect(find.byType(NavigationBar), findsOneWidget);

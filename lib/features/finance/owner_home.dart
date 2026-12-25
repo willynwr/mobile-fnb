@@ -13,7 +13,6 @@ import 'donut_chart.dart';
 import 'finance_controller.dart';
 import 'finance_widgets.dart';
 import 'models.dart';
-import 'monitor_section.dart';
 import 'period_bar.dart';
 
 /// Beranda Owner: uang yang ada, pencatatan, dan ringkasan pengeluaran.
@@ -29,43 +28,29 @@ class OwnerHome extends ConsumerWidget {
     ref.listen(tabProvider, (_, tab) {
       if (tab == tabHome) {
         ref.invalidate(financeProvider);
-        ref.invalidate(monitorProvider);
       }
     });
 
     // Header digambar oleh kerangka Owner.
     return Scaffold(
       body: Backdrop(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
-            child: RefreshIndicator(
-              onRefresh: () {
-                ref.invalidate(monitorProvider);
-                return ref.refresh(financeProvider.future);
-              },
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  16,
-                  16 + headerRadius,
-                  16,
-                  16,
-                ),
-                children: [
-                  ...data.when(
-                    skipLoadingOnReload: true,
-                    loading: () => const [
-                      Padding(
-                        padding: EdgeInsets.all(48),
-                        child: Center(child: CircularProgressIndicator()),
-                      ),
-                    ],
-                    error: (error, _) => [FinanceErrorCard(error)],
-                    data: (summary) => _content(context, ref, summary),
+        child: RefreshIndicator(
+          onRefresh: () => ref.refresh(financeProvider.future),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16 + headerRadius, 16, 16),
+            children: [
+              ...data.when(
+                skipLoadingOnReload: true,
+                loading: () => const [
+                  Padding(
+                    padding: EdgeInsets.all(48),
+                    child: Center(child: CircularProgressIndicator()),
                   ),
                 ],
+                error: (error, _) => [FinanceErrorCard(error)],
+                data: (summary) => _content(context, ref, summary),
               ),
-            ),
+            ],
           ),
         ),
       ),
@@ -80,58 +65,78 @@ class OwnerHome extends ConsumerWidget {
     void openCashflow() => Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const CashflowScreen()));
 
+    final cashflow = SectionCard(
+      title: summary.monthly ? 'Arus kas per bulan' : 'Arus kas per hari',
+      children: [CashChart(points: summary.series, monthly: summary.monthly)],
+    );
+    final entries = SectionCard(
+      title: 'Catatan pada periode ini',
+      children: [
+        if (summary.entries.isEmpty)
+          const Text(
+            'Belum ada catatan. Buka menu, lalu pilih Setor modal atau '
+            'Pengeluaran.',
+            style: TextStyle(color: redup),
+          ),
+        for (final entry in summary.entries.take(5)) EntryRow(entry),
+        if (summary.entries.length > 5)
+          TextButton(onPressed: openCashflow, child: const Text('Lihat semua')),
+      ],
+    );
+    final sales = SectionCard(
+      title: 'Penjualan kasir',
+      children: [
+        if (summary.salesCount == 0)
+          const Text(
+            'Belum ada penjualan dari HP kasir pada periode ini.',
+            style: TextStyle(color: redup),
+          )
+        else ...[
+          _Line('${summary.salesCount} transaksi', summary.salesTotal),
+          const Divider(height: 20),
+          for (final p in summary.topProducts)
+            _Line('${p.name} × ${p.quantity}', p.amount),
+        ],
+      ],
+    );
+
     return [
       _Balance(summary),
       const SizedBox(height: 18),
       const PeriodBar(),
       const SizedBox(height: 12),
-      _PeriodTotals(summary),
+      _Pair(_PeriodTotals(summary), cashflow),
       const SizedBox(height: 14),
-      SectionCard(
-        title: summary.monthly ? 'Arus kas per bulan' : 'Arus kas per hari',
-        children: [CashChart(points: summary.series, monthly: summary.monthly)],
-      ),
+      _Pair(_ByCategory(summary), entries),
       const SizedBox(height: 14),
-      _ByCategory(summary),
-      const SizedBox(height: 14),
-      SectionCard(
-        title: 'Catatan pada periode ini',
-        children: [
-          if (summary.entries.isEmpty)
-            const Text(
-              'Belum ada catatan. Buka menu, lalu pilih Setor modal atau '
-              'Pengeluaran.',
-              style: TextStyle(color: redup),
-            ),
-          for (final entry in summary.entries.take(5)) EntryRow(entry),
-          if (summary.entries.length > 5)
-            TextButton(
-              onPressed: openCashflow,
-              child: const Text('Lihat semua'),
-            ),
-        ],
-      ),
-      const SizedBox(height: 14),
-      SectionCard(
-        title: 'Penjualan kasir',
-        children: [
-          if (summary.salesCount == 0)
-            const Text(
-              'Belum ada penjualan dari HP kasir pada periode ini.',
-              style: TextStyle(color: redup),
-            )
-          else ...[
-            _Line('${summary.salesCount} transaksi', summary.salesTotal),
-            const Divider(height: 20),
-            for (final p in summary.topProducts)
-              _Line('${p.name} × ${p.quantity}', p.amount),
-          ],
-        ],
-      ),
-      const SizedBox(height: 14),
-      const MonitorSection(),
+      sales,
     ];
   }
+}
+
+/// Berdampingan bila cukup lebar, selain itu bertumpuk.
+class _Pair extends StatelessWidget {
+  const _Pair(this.first, this.second);
+
+  final Widget first;
+  final Widget second;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => constraints.maxWidth >= 640
+        ? Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: first),
+              const SizedBox(width: 14),
+              Expanded(child: second),
+            ],
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [first, const SizedBox(height: 14), second],
+          ),
+  );
 }
 
 class _Balance extends StatelessWidget {
@@ -200,6 +205,11 @@ class _PeriodTotals extends StatelessWidget {
     ];
     final moneyOut = [
       (FinanceType.expense.label, summary.total(FinanceType.expense), merah),
+      (
+        FinanceType.stockPurchase.label,
+        summary.total(FinanceType.stockPurchase),
+        const Color(0xFFE5779A),
+      ),
       (
         FinanceType.ownerDraw.label,
         summary.total(FinanceType.ownerDraw),

@@ -173,7 +173,10 @@ class AdminSession {
 }
 
 class OwnerLogin {
-  const OwnerLogin({required this.token, required this.business});
+  const OwnerLogin({required this.token, required this.business, this.idToken});
+
+  /// ID token Google; kosong pada mode pengembangan.
+  final String? idToken;
 
   final String token;
   final BusinessInfo business;

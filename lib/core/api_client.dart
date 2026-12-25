@@ -116,16 +116,17 @@ class ApiClient {
     }
   }
 
-  /// Login Owner tanpa Google. Hanya diterima server bila mode pengembangan.
-  Future<OwnerLogin> devOwnerLogin({String? businessName}) async {
+  /// Login Owner dengan ID token Google. Usaha dibuat saat pertama login.
+  Future<OwnerLogin> googleOwnerLogin(String idToken) async {
     final data = await _send(
       'POST',
-      'auth/dev-owner',
-      body: {'business_name': ?businessName},
+      'auth/google',
+      body: {'id_token': idToken},
     );
     return OwnerLogin(
       token: data['token'] as String,
       business: BusinessInfo.fromJson(data['business'] as Map<String, dynamic>),
+      idToken: idToken,
     );
   }
 
@@ -278,6 +279,15 @@ class ApiClient {
     token: token,
     body: ingredient,
   );
+
+  Future<Map<String, dynamic>> hpp(String token) =>
+      _send('GET', 'hpp', token: token);
+
+  Future<void> saveRecipe(
+    String token,
+    String productId,
+    Map<String, dynamic> recipe,
+  ) => _send('PUT', 'hpp/$productId', token: token, body: recipe);
 
   Future<void> moveStock(String token, Map<String, dynamic> movement) =>
       _send('POST', 'inventory/movements', token: token, body: movement);

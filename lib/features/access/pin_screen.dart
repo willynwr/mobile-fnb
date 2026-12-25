@@ -102,9 +102,9 @@ class _PinScreenState extends ConsumerState<PinScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Lepas perangkat ini?'),
+        title: const Text('Keluar dari akun usaha?'),
         content: const Text(
-          'HP ini harus didaftarkan ulang oleh Owner. Penjualan yang belum '
+          'Untuk masuk lagi perlu login akun usaha. Penjualan yang belum '
           'terkirim ke server bisa hilang.',
         ),
         actions: [
@@ -114,7 +114,7 @@ class _PinScreenState extends ConsumerState<PinScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Lepas'),
+            child: const Text('Keluar'),
           ),
         ],
       ),
@@ -167,18 +167,9 @@ class _PinScreenState extends ConsumerState<PinScreen> {
   Widget _header() => Row(
     children: [
       Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              widget.device.businessName,
-              style: headline.copyWith(fontSize: 24),
-            ),
-            Text(
-              '${widget.device.code} · ${widget.device.name}',
-              style: const TextStyle(color: redup),
-            ),
-          ],
+        child: Text(
+          widget.device.businessName,
+          style: headline.copyWith(fontSize: 24),
         ),
       ),
       PopupMenuButton<String>(
@@ -198,7 +189,7 @@ class _PinScreenState extends ConsumerState<PinScreen> {
         itemBuilder: (_) => const [
           PopupMenuItem(value: 'admin', child: Text('Kelola karyawan (Owner)')),
           PopupMenuItem(value: 'status', child: Text('Status server')),
-          PopupMenuItem(value: 'unpair', child: Text('Lepas perangkat ini')),
+          PopupMenuItem(value: 'unpair', child: Text('Keluar akun usaha')),
         ],
       ),
     ],

@@ -4,11 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 import '../../app/widgets.dart';
 import '../access/access_controller.dart';
-import '../access/owner_admin_screen.dart';
 import '../pos/sales_sync.dart';
-import '../status/status_screen.dart';
 
-/// Karyawan yang sedang bertugas, perangkat, dan pengaturan akses.
+/// Karyawan yang sedang bertugas.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -57,7 +55,7 @@ class ProfileScreen extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
-                    '${device.businessName} · ${device.code} ${device.name}',
+                    device.businessName,
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: redup),
                   ),
@@ -69,39 +67,6 @@ class ProfileScreen extends ConsumerWidget {
                 label: const Text('Kunci / ganti karyawan'),
               ),
             ],
-          ),
-          Material(
-            color: putih,
-            elevation: 0,
-            shadowColor: bayang,
-            shape: rounded(20, const BorderSide(color: garis)),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.groups, color: biru),
-                  title: const Text('Kelola karyawan'),
-                  subtitle: const Text('Perlu login Owner'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const OwnerAdminScreen(),
-                    ),
-                  ),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.cloud_done, color: biru),
-                  title: const Text('Status server'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const StatusScreen(),
-                    ),
-                  ),
-                ),
-              ],
-            ),
           ),
           if (ref.watch(salesSyncProvider) case final pending when pending > 0)
             Padding(

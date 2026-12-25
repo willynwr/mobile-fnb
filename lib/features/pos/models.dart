@@ -48,11 +48,13 @@ class MenuItem {
     required this.category,
     required this.price,
     this.modifierGroups = const [],
+    this.image,
   });
 
   final String id;
   final String name;
   final String category;
+  final String? image;
   final int price;
   final List<ModifierGroup> modifierGroups;
 
@@ -61,6 +63,7 @@ class MenuItem {
     name: json['name'] as String,
     category: json['category'] as String,
     price: json['price'] as int,
+    image: json['image'] as String?,
     modifierGroups: [
       for (final g in json['modifier_groups'] as List? ?? const [])
         ModifierGroup.fromJson(g as Map<String, dynamic>),

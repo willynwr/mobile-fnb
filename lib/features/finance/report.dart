@@ -83,6 +83,8 @@ Report profitReport(FinanceSummary s, FinancePeriod period) => Report(
     ['Total pendapatan', s.revenue],
     for (final MapEntry(:key, :value) in s.byCategory.entries)
       ['Pengeluaran: $key', value],
+    ['HPP produk terjual', s.cogs],
+    ['Bahan terbuang dan selisih stok', s.stockLoss],
     ['Total pengeluaran', s.total(FinanceType.expense)],
     [s.profit < 0 ? 'Rugi' : 'Laba', s.profit],
   ],

@@ -1,6 +1,7 @@
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:fnb_pos/core/api_client.dart';
-import 'package:fnb_pos/core/config.dart';
+import 'package:fnb_pos/features/access/google_button.dart';
 import 'package:fnb_pos/features/access/access_controller.dart';
 import 'package:fnb_pos/features/access/models.dart';
 import 'package:fnb_pos/features/access/session_store.dart';
@@ -74,14 +75,14 @@ class FakeApi extends ApiClient {
   ];
 
   @override
-  Future<OwnerLogin> devOwnerLogin({String? businessName}) async {
+  Future<OwnerLogin> googleOwnerLogin(String idToken) async {
     _need();
-    log.add('dev-owner');
+    log.add('google-owner');
     return OwnerLogin(
       token: 'owner-token',
       business: BusinessInfo(
         id: 'b1',
-        name: businessName ?? 'Usaha Saya',
+        name: 'Usaha Saya',
         hasSettingsPin: hasSettingsPin,
       ),
     );
@@ -573,14 +574,15 @@ List<Override> signedInOverrides([FakeApi? api]) => [
   accessProvider.overrideWith(SignedInAccess.new),
 ];
 
-List<Override> accessOverrides(
-  FakeApi api,
-  MemorySessionStore store, {
-  bool devLogin = true,
-}) => [
+List<Override> accessOverrides(FakeApi api, MemorySessionStore store) => [
   apiClientProvider.overrideWithValue(api),
   sessionStoreProvider.overrideWithValue(store),
-  devLoginProvider.overrideWithValue(devLogin),
+  googleButtonProvider.overrideWithValue(
+    (onIdToken) => TextButton(
+      onPressed: () => onIdToken('fake-id-token'),
+      child: const Text('Masuk dengan Google'),
+    ),
+  ),
 ];
 
 class ManagerAccess extends AccessController {

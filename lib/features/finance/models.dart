@@ -8,7 +8,8 @@ enum FinanceType {
   income('income', 'Pemasukan'),
   capitalIn('capital_in', 'Setor modal'),
   ownerDraw('owner_draw', 'Tarik pribadi'),
-  transfer('transfer', 'Pindah uang');
+  transfer('transfer', 'Pindah uang'),
+  stockPurchase('stock_purchase', 'Belanja bahan');
 
   const FinanceType(this.code, this.label);
 
@@ -21,7 +22,7 @@ enum FinanceType {
   /// Menambah (+1), mengurangi (-1), atau hanya memindahkan (0) uang usaha.
   int get direction => switch (this) {
     income || capitalIn => 1,
-    expense || ownerDraw => -1,
+    expense || ownerDraw || stockPurchase => -1,
     transfer => 0,
   };
 }
@@ -174,6 +175,8 @@ class FinanceSummary {
     this.topProducts = const [],
     this.salesNet = 0,
     this.productCost = 0,
+    this.cogs = 0,
+    this.stockLoss = 0,
     required this.series,
     required this.monthly,
   });
@@ -202,6 +205,9 @@ class FinanceSummary {
       salesNet: (json['profit'] as Map<String, dynamic>)['sales'] as int,
       productCost:
           (json['profit'] as Map<String, dynamic>)['product_cost'] as int,
+      cogs: (json['profit'] as Map<String, dynamic>)['cogs'] as int? ?? 0,
+      stockLoss:
+          (json['profit'] as Map<String, dynamic>)['stock_loss'] as int? ?? 0,
       salesTotal: (json['sales'] as Map<String, dynamic>)['total'] as int,
       salesCount: (json['sales'] as Map<String, dynamic>)['count'] as int,
       topProducts: [
@@ -246,10 +252,15 @@ class FinanceSummary {
   final int salesNet;
   final int productCost;
 
-  /// Laba = pendapatan dikurangi pengeluaran. Modal, prive, dan pindah uang
+  /// HPP produk beresep, dan bahan terbuang atau selisih opname.
+  final int cogs;
+  final int stockLoss;
+
+  /// Laba = pendapatan dikurangi HPP, bahan hilang, dan pengeluaran. Belanja
+  /// bahan menjadi persediaan, baru terhitung saat terjual. Modal, prive, dan pindah uang
   /// tidak dihitung.
   int get revenue => salesNet + total(FinanceType.income);
-  int get profit => revenue - total(FinanceType.expense);
+  int get profit => revenue - cogs - stockLoss - total(FinanceType.expense);
   final List<({String name, int quantity, int amount})> topProducts;
 
   /// Urut dari tanggal terlama; `monthly` bila satu titik = satu bulan.
@@ -261,7 +272,10 @@ class FinanceSummary {
   int get moneyIn =>
       total(FinanceType.income) + total(FinanceType.capitalIn) + salesTotal;
 
-  int get moneyOut => total(FinanceType.expense) + total(FinanceType.ownerDraw);
+  int get moneyOut =>
+      total(FinanceType.expense) +
+      total(FinanceType.ownerDraw) +
+      total(FinanceType.stockPurchase);
 }
 
 /// Isian satu catatan baru. `requestId` mencegah tercatat dua kali.

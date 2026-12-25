@@ -33,7 +33,7 @@ class StatusScreen extends ConsumerWidget {
             const SizedBox(height: 16),
             Text(message, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
-            const Text(apiBaseUrl),
+            Text(apiBaseUrl),
             const SizedBox(height: 24),
             FilledButton(
               onPressed: () => ref.invalidate(serverHealthProvider),

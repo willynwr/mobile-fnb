@@ -4,6 +4,7 @@ import '../../app/theme.dart';
 import '../../core/format.dart';
 import 'menu_style.dart';
 import 'models.dart';
+import 'option_icon.dart';
 
 /// Pilih modifier, jumlah, dan catatan. Tidak menampilkan HPP.
 Future<CartLine?> showModifierSheet(
@@ -123,6 +124,13 @@ class _ModifierSheetState extends State<_ModifierSheet> {
                     children: [
                       for (final option in group.options)
                         FilterChip(
+                          // Ikon tetap tampil; yang terpilih ditandai warna.
+                          showCheckmark: false,
+                          avatar: Icon(
+                            optionIcon(option.name),
+                            size: 18,
+                            color: _selected.contains(option.id) ? biru : redup,
+                          ),
                           label: Text(
                             option.priceDelta == 0
                                 ? option.name

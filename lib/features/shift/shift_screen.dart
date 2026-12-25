@@ -6,6 +6,7 @@ import '../../app/widgets.dart';
 import '../../core/format.dart';
 import '../pos/register.dart';
 import '../pos/sales_sync.dart';
+import 'shift_recap.dart';
 
 class ShiftScreen extends ConsumerStatefulWidget {
   const ShiftScreen({super.key});
@@ -86,7 +87,6 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
           actual != null && (!needsNote || _note.text.trim().isNotEmpty);
 
       content = [
-        MoneyHero(label: 'Kas yang diharapkan', amount: state.expectedCash),
         Panel(
           children: [
             Text('Shift dibuka pukul ${clock(shift.openedAt)}', style: title),
@@ -165,7 +165,21 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Shift')),
-      body: ListView(padding: const EdgeInsets.all(14), children: content),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: ListView(
+            padding: const EdgeInsets.all(14),
+            children: [
+              // Rekap penjualan shift yang sedang berjalan.
+              ShiftSummary(state: state),
+              const SizedBox(height: 14),
+              ...content,
+              RecentSales(sales: state.sales.take(5).toList()),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
